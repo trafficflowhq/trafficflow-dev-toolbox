@@ -61,20 +61,27 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
 
 3. Copy these files from [tests/fixture-plugin/](tests/fixture-plugin/) and change the plugin name, text domain and prefix: `phpcs.xml.dist`, `phpstan.neon.dist`, `phpunit.xml.dist`, `tests/bootstrap.php`, `tests/wp-stubs.php`, `eslint.config.mjs`, `stylelint.config.cjs`, `prettier.config.cjs`, `.distignore`.
 
-4. Add `.github/workflows/ci.yml`:
+4. Add one workflow per purpose, named as in Lenn & Lucy: workflows `Lint`, `Test`, `Build` and `Release`, jobs «area + what (tool)», test jobs «language + layer (tool, target)», no configuration details in names. [trafficflow-redirects](https://github.com/trafficflowhq/trafficflow-redirects/tree/trunk/.github/workflows) shows the full set. `.github/workflows/lint.yml`:
 
     ```yaml
-    name: CI
+    name: Lint
     on:
       pull_request:
       push:
         branches: [trunk]
+      workflow_dispatch:
+    concurrency:
+      group: lint-${{ github.ref }}
+      cancel-in-progress: ${{ github.ref != 'refs/heads/trunk' }}
+    permissions:
+      contents: read
     jobs:
-      lint:
+      checks:
+        name: Code checks (PHPCS, PHPStan, ESLint)
         uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/lint.yml@v2.0.0
-      test:
-        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/test.yml@v2.0.0
     ```
+
+    `test.yml` has the same header with `name: Test` and the job `unit` named `Unit tests (Pest)` that uses `test.yml`. `build.yml` has `name: Build` and the job `zip` named `Plugin zip (Dev Toolbox)` that uses `release.yml` with `dry-run: true`.
 
 5. Add `.github/workflows/release.yml`:
 
@@ -85,6 +92,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
         tags: ['v*']
     jobs:
       release:
+        name: GitHub release (Dev Toolbox)
         uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/release.yml@v2.0.0
         permissions:
           contents: write
@@ -99,13 +107,15 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
 - The header has `License: GPL-2.0-or-later` and `Update URI: false`. The release workflow fails without the licence line.
 - The version in the header and the tag match: `Version: 1.3.0` is released with the tag `v1.3.0`.
 - `.distignore` lists everything that does not belong in the zip: tests, configs, `vendor/` (unless the plugin needs runtime Composer packages), `node_modules/`.
-- A private plugin may run its jobs on the self-hosted runner:
+- A private plugin runs its jobs on the self-hosted runner, because GitHub bills the minutes of private repos. Lint, test and build go to the small `pve0-light` slots, which have PHP 8.3 and Composer but no sudo for `setup-php`:
 
     ```yaml
     with:
-      runs-on: '["self-hosted","linux","pve0"]'
+      runs-on: '["self-hosted","linux","pve0-light"]'
       setup-php: false
     ```
+
+    Jobs of the plugin's own that start wp-env use `'["self-hosted","linux","pve0"]'` and check PHP with `php -v` instead of `setup-php`.
 
     Public repos stay on `ubuntu-latest`: a pull request from a fork must never run on our own machine.
 

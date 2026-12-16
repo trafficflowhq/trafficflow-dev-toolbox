@@ -14,6 +14,7 @@ permissions:
 
 jobs:
   toolbox:
+    name: Toolbox checks (Composer, PHPCS, ESLint)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,18 +37,21 @@ jobs:
         run: pnpm exec eslint eslint.config.mjs prettier.config.cjs stylelint.config.cjs
 
   lint:
+    name: Lint workflow (fixture plugin)
     uses: ./.github/workflows/lint.yml
     with:
       working-directory: tests/fixture-plugin
       frozen-lockfile: false
 
   test:
+    name: Test workflow (fixture plugin)
     uses: ./.github/workflows/test.yml
     with:
       working-directory: tests/fixture-plugin
       frozen-lockfile: false
 
   release:
+    name: Release workflow (fixture plugin)
     uses: ./.github/workflows/release.yml
     permissions:
       contents: write
@@ -58,6 +62,7 @@ jobs:
       dry-run: true
 
   github-install:
+    name: GitHub install (pnpm)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
