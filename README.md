@@ -81,7 +81,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
         uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/lint.yml@v2.0.0
     ```
 
-    `test.yml` has the same header with `name: Test` and the job `unit` named `Unit tests (Pest)` that uses `test.yml`. `build.yml` has `name: Build` and the job `zip` named `Plugin zip (Dev Toolbox)` that uses `release.yml` with `dry-run: true`.
+    `test.yml` has the same header with `name: Test` and the job `unit` named `Unit tests (Pest)` that uses `test.yml`. `build.yml` has `name: Build` and the job `zip` named `Plugin zip (Dev Toolbox)` that uses `release.yml` with `dry-run: true`. It builds the zip on every PR, so a missing header line, a wrong `.distignore` or a failing asset or Composer build shows up before the release, and keeps no copy: artifacts of private repos count against the organization's storage quota.
 
 5. Add `.github/workflows/release.yml`:
 
