@@ -12,7 +12,7 @@ Licence: GPL-2.0-or-later. See [LICENSE](LICENSE).
 | PHPStan base (level 5, WordPress extension) | [phpstan/base.neon](phpstan/base.neon) | `includes:` in `phpstan.neon.dist` |
 | Pest, without WordPress | [src/bootstrap-unit.php](src/bootstrap-unit.php) | `require` in `tests/bootstrap.php`; the plugin stubs the WordPress functions it calls in `tests/wp-stubs.php` |
 | ESLint, Prettier, Stylelint (WordPress configs) | [eslint.config.mjs](eslint.config.mjs), [prettier.config.cjs](prettier.config.cjs), [stylelint.config.cjs](stylelint.config.cjs) | one-line config files that re-export these |
-| Workflows: lint, test, release | [.github/workflows/](.github/workflows/) | `uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/<name>.yml@v2.1.0` |
+| Workflows: lint, test, release | [.github/workflows/](.github/workflows/) | `uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/<name>.yml@2.1.0` |
 
 Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin lists only the toolbox as its dev dependency.
 
@@ -52,7 +52,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
 2. Add it to `package.json`, if the plugin has JavaScript or CSS:
 
     ```bash
-    pnpm add -D github:trafficflowhq/trafficflow-dev-toolbox#v2.1.0
+    pnpm add -D github:trafficflowhq/trafficflow-dev-toolbox#2.1.0
     ```
 
     Then add the scripts `lint:js` (`eslint .`), `lint:css` (`stylelint "assets/**/*.css"`) and `test:js` (`vitest run`), as in the fixture plugin.
@@ -78,7 +78,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
     jobs:
       checks:
         name: Code checks (PHPCS, PHPStan, ESLint)
-        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/lint.yml@v2.1.0
+        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/lint.yml@2.1.0
     ```
 
     `test.yml` has the same header with `name: Test` and the job `unit` named `Unit tests (Pest)` that uses `test.yml`. `build.yml` has `name: Build` and the job `zip` named `Plugin zip (Dev Toolbox)` that uses `release.yml` with `dry-run: true`. It builds the zip on every PR, so a missing header line, a wrong `.distignore` or a failing asset or Composer build shows up before the release, and keeps no copy: artifacts of private repos count against the organization's storage quota.
@@ -89,11 +89,11 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
     name: Release
     on:
       push:
-        tags: ['v*']
+        tags: ['[0-9]+.[0-9]+.[0-9]+']
     jobs:
       release:
         name: GitHub release (Dev Toolbox)
-        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/release.yml@v2.1.0
+        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/release.yml@2.1.0
         permissions:
           contents: write
         with:
@@ -105,7 +105,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
 
 - Repo, folder, main file, text domain and zip share one name with the prefix `trafficflow-`, like every TrafficFlow repo, for example `trafficflow-redirects`. The title in the header starts with «TrafficFlow», for example «TrafficFlow Redirects». A plain name such as `redirects` can clash with a plugin on wordpress.org.
 - The header has `License: GPL-2.0-or-later` and `Update URI: false`. The release workflow fails without the licence line.
-- The version in the header and the tag match: `Version: 1.3.0` is released with the tag `v1.3.0`.
+- The version in the header and the tag match: `Version: 1.3.0` is released with the tag `1.3.0`, never `v1.3.0`.
 - `.distignore` lists everything that does not belong in the zip: tests, configs, `vendor/` (unless the plugin needs runtime Composer packages), `node_modules/`.
 - A private plugin runs its jobs on the self-hosted runner, because GitHub bills the minutes of private repos. Lint, test and build go to the small `pve0-light` slots, which have PHP 8.3 and Composer but no sudo for `setup-php`:
 
@@ -151,6 +151,6 @@ pnpm test:js
 
 ## Change the toolbox
 
-Every change goes through a PR here; CI runs all three workflows on the fixture plugin and installs the toolbox from GitHub the way a plugin does. A release is a tag with the full version: `v1.0.2` for a fix, `v1.1.0` for a new rule or option, `v2.0.0` when plugins must change their setup. Plugins always pin the full version, in `composer.json`, `package.json` and the workflow `uses:` lines, and move to a new release in their own PR.
+Every change goes through a PR here; CI runs all three workflows on the fixture plugin and installs the toolbox from GitHub the way a plugin does. A release is a tag with the bare full version, without a `v`: `1.0.2` for a fix, `1.1.0` for a new rule or option, `2.0.0` when plugins must change their setup. Plugins always pin the full version, in `composer.json`, `package.json` and the workflow `uses:` lines, and move to a new release in their own PR.
 
 A new lint rule can make the checks of every plugin fail. Before such a release, run the new rule on each plugin and fix its findings there first.
