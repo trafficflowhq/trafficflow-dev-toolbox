@@ -12,7 +12,7 @@ Licence: GPL-2.0-or-later. See [LICENSE](LICENSE).
 | PHPStan base (level 5, WordPress extension) | [phpstan/base.neon](phpstan/base.neon) | `includes:` in `phpstan.neon.dist` |
 | Pest, without WordPress | [src/bootstrap-unit.php](src/bootstrap-unit.php) | `require` in `tests/bootstrap.php`; the plugin stubs the WordPress functions it calls in `tests/wp-stubs.php` |
 | ESLint, Prettier, Stylelint (WordPress configs) | [eslint.config.mjs](eslint.config.mjs), [prettier.config.cjs](prettier.config.cjs), [stylelint.config.cjs](stylelint.config.cjs) | one-line config files that re-export these |
-| Workflows: lint, test, release | [.github/workflows/](.github/workflows/) | `uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/<name>.yml@v2.0.0` |
+| Workflows: lint, test, release | [.github/workflows/](.github/workflows/) | `uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/<name>.yml@v2.1.0` |
 
 Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin lists only the toolbox as its dev dependency.
 
@@ -28,7 +28,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
             { "type": "vcs", "url": "https://github.com/trafficflowhq/trafficflow-dev-toolbox" }
         ],
         "require-dev": {
-            "trafficflowhq/trafficflow-dev-toolbox": "2.0.0"
+            "trafficflowhq/trafficflow-dev-toolbox": "2.1.0"
         },
         "config": {
             "allow-plugins": {
@@ -52,7 +52,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
 2. Add it to `package.json`, if the plugin has JavaScript or CSS:
 
     ```bash
-    pnpm add -D github:trafficflowhq/trafficflow-dev-toolbox#v2.0.0
+    pnpm add -D github:trafficflowhq/trafficflow-dev-toolbox#v2.1.0
     ```
 
     Then add the scripts `lint:js` (`eslint .`), `lint:css` (`stylelint "assets/**/*.css"`) and `test:js` (`vitest run`), as in the fixture plugin.
@@ -78,10 +78,10 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
     jobs:
       checks:
         name: Code checks (PHPCS, PHPStan, ESLint)
-        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/lint.yml@v2.0.0
+        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/lint.yml@v2.1.0
     ```
 
-    `test.yml` has the same header with `name: Test` and the job `unit` named `Unit tests (Pest)` that uses `test.yml`. `build.yml` has `name: Build` and the job `zip` named `Plugin zip (Dev Toolbox)` that uses `release.yml` with `dry-run: true`.
+    `test.yml` has the same header with `name: Test` and the job `unit` named `Unit tests (Pest)` that uses `test.yml`. `build.yml` has `name: Build` and the job `zip` named `Plugin zip (Dev Toolbox)` that uses `release.yml` with `dry-run: true`. It builds the zip on every PR, so a missing header line, a wrong `.distignore` or a failing asset or Composer build shows up before the release, and keeps no copy: artifacts of private repos count against the organization's storage quota.
 
 5. Add `.github/workflows/release.yml`:
 
@@ -93,7 +93,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
     jobs:
       release:
         name: GitHub release (Dev Toolbox)
-        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/release.yml@v2.0.0
+        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/release.yml@v2.1.0
         permissions:
           contents: write
         with:

@@ -27,7 +27,7 @@ on:
         type: string
         default: '.'
       dry-run:
-        description: Build and upload the zip as a workflow artifact, but create no GitHub release.
+        description: Build and check the zip, but upload it nowhere and create no GitHub release.
         type: boolean
         default: false
 
@@ -124,12 +124,6 @@ jobs:
           rsync -a "${exclude[@]}" --exclude=/dist ./ "dist/$SLUG/"
           (cd dist && zip -qr "$SLUG.zip" "$SLUG")
           unzip -l "dist/$SLUG.zip"
-
-      - if: inputs.dry-run
-        uses: actions/upload-artifact@v4
-        with:
-          name: ${{ inputs.slug }}
-          path: ${{ inputs.working-directory }}/dist/${{ inputs.slug }}.zip
 
       - if: ${{ !inputs.dry-run }}
         name: GitHub release
