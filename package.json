@@ -1,6 +1,6 @@
 {
 	"name": "@trafficflowhq/trafficflow-dev-toolbox",
-	"version": "2.1.0",
+	"version": "2.2.0",
 	"description": "Shared lint rules, test setup and GitHub workflows for TrafficFlow WordPress plugins.",
 	"license": "GPL-2.0-or-later",
 	"type": "module",
