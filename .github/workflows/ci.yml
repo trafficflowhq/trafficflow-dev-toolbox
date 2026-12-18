@@ -61,6 +61,23 @@ jobs:
       working-directory: tests/fixture-plugin
       dry-run: true
 
+  shared-plugins:
+    name: Shared plugins workflow (fixture site)
+    uses: ./.github/workflows/shared-plugins.yml
+    with:
+      working-directory: tests/shared-plugins
+      exclude: trafficflow-not-a-release
+
+  shared-plugins-cases:
+    name: Shared plugins check (edited copies)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Clean copy and one copy per kind of edit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash tests/shared-plugins-cases.sh
+
   github-install:
     name: GitHub install (pnpm)
     runs-on: ubuntu-latest

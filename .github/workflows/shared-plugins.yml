@@ -1,0 +1,222 @@
+name: Shared plugins
+
+on:
+  workflow_call:
+    inputs:
+      runs-on:
+        description: Runner labels as JSON, for example '"ubuntu-latest"' or '["self-hosted","linux","pve0-light"]'.
+        type: string
+        default: '"ubuntu-latest"'
+      folders:
+        description: Folders, separated by spaces, whose trafficflow-* subfolders are releases.
+        type: string
+        default: 'wp-content/mu-plugins wp-content/plugins'
+      exclude:
+        description: trafficflow-* folders, separated by spaces, that are not releases of a TrafficFlow plugin repo.
+        type: string
+        default: ''
+      owner:
+        description: GitHub account of the plugin repos.
+        type: string
+        default: 'trafficflowhq'
+      app-id:
+        description: ID of the GitHub App that reads the private plugin repos. Without it only public plugins can be read.
+        type: string
+        default: ''
+      working-directory:
+        description: Folder of the site inside the repo.
+        type: string
+        default: '.'
+    secrets:
+      app-private-key:
+        description: Private key of the GitHub App given in app-id.
+        required: false
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ${{ fromJSON(inputs.runs-on) }}
+    defaults:
+      run:
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: App key given
+        if: inputs.app-id != ''
+        env:
+          KEY: ${{ secrets.app-private-key }}
+        run: |
+          if [ -z "$KEY" ]; then
+            echo "::error::app-id is set, but the secret app-private-key is empty."
+            exit 1
+          fi
+
+      - name: App token
+        id: app
+        if: inputs.app-id != ''
+        uses: actions/create-github-app-token@v2
+        with:
+          app-id: ${{ inputs.app-id }}
+          private-key: ${{ secrets.app-private-key }}
+          owner: ${{ inputs.owner }}
+
+      - name: Compare each folder with its release
+        id: compare
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || github.token }}
+          FOLDERS: ${{ inputs.folders }}
+          EXCLUDE: ${{ inputs.exclude }}
+          OWNER: ${{ inputs.owner }}
+        run: |
+          set -euo pipefail
+
+          work=$(mktemp -d)
+          trap 'rm -rf "$work"' EXIT
+          failed=0
+          checked=0
+          rows=''
+
+          report() {
+            rows+="| \`$1\` | $2 | $3 |"$'\n'
+          }
+
+          problem() {
+            echo "::error file=$1::$2"
+            failed=1
+          }
+
+          fetch() {
+            curl -sS -L -o "$1" -w '%{http_code}' \
+              -H "Authorization: Bearer $GH_TOKEN" \
+              -H "Accept: $3" \
+              -H 'X-GitHub-Api-Version: 2022-11-28' \
+              "$2"
+          }
+
+          check_folder() {
+            local dir=$1
+            local slug
+            slug=$(basename "$dir")
+            local main="$dir/$slug.php"
+            local tmp="$work/$slug"
+            mkdir -p "$tmp"
+
+            if [ ! -f "$main" ]; then
+              problem "$dir" "$dir has no $slug.php, so its release is unknown."
+              report "$dir" '–' 'no main file'
+              return
+            fi
+
+            local version
+            version=$(sed -nE 's/^[[:space:]*]*Version:[[:space:]]*([^[:space:]]+).*/\1/p' "$main" | head -1)
+            if [ -z "$version" ]; then
+              problem "$main" "$main has no Version: line."
+              report "$dir" '–' 'no version'
+              return
+            fi
+
+            local status
+            status=$(fetch "$tmp/release.json" "https://api.github.com/repos/$OWNER/$slug/releases/tags/$version" 'application/vnd.github+json')
+            if [ "$status" != 200 ]; then
+              problem "$main" "No release $version in $OWNER/$slug (HTTP $status). Either this version was never released, or the repo is private and the workflow has no app-id."
+              report "$dir" "$version" 'release not found'
+              return
+            fi
+
+            local asset digest
+            asset=$(jq -r --arg name "$slug.zip" '.assets[] | select(.name == $name) | .url' "$tmp/release.json")
+            digest=$(jq -r --arg name "$slug.zip" '.assets[] | select(.name == $name) | .digest // ""' "$tmp/release.json")
+            if [ -z "$asset" ]; then
+              problem "$main" "Release $version of $OWNER/$slug has no $slug.zip."
+              report "$dir" "$version" 'no zip in the release'
+              return
+            fi
+
+            status=$(fetch "$tmp/release.zip" "$asset" 'application/octet-stream')
+            if [ "$status" != 200 ]; then
+              problem "$main" "Could not download $slug.zip of $OWNER/$slug $version (HTTP $status)."
+              report "$dir" "$version" 'download failed'
+              return
+            fi
+
+            if [[ "$digest" == sha256:* ]] && [ "${digest#sha256:}" != "$(sha256sum "$tmp/release.zip" | cut -d' ' -f1)" ]; then
+              problem "$main" "$slug.zip of $OWNER/$slug $version does not match the checksum of its release."
+              report "$dir" "$version" 'checksum mismatch'
+              return
+            fi
+
+            unzip -q "$tmp/release.zip" -d "$tmp/zip"
+            local release="$tmp/zip/$slug"
+            if [ ! -d "$release" ]; then
+              problem "$main" "$slug.zip of $OWNER/$slug $version has no $slug/ folder."
+              report "$dir" "$version" 'unexpected zip layout'
+              return
+            fi
+
+            (cd "$release" && find . -type f | sed 's|^\./||' | LC_ALL=C sort) > "$tmp/release.txt"
+            (cd "$dir" && find . -type f | sed 's|^\./||' | LC_ALL=C sort) > "$tmp/shop.txt"
+
+            local added missing changed f
+            added=0
+            missing=0
+            changed=0
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              problem "$dir/$f" "$dir/$f is not in release $version: shared plugins are never edited in a shop."
+              added=$((added + 1))
+            done < <(LC_ALL=C comm -13 "$tmp/release.txt" "$tmp/shop.txt")
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              problem "$dir" "$dir/$f of release $version is missing."
+              missing=$((missing + 1))
+            done < <(LC_ALL=C comm -23 "$tmp/release.txt" "$tmp/shop.txt")
+            while IFS= read -r f; do
+              [ -n "$f" ] || continue
+              if ! cmp -s "$release/$f" "$dir/$f"; then
+                problem "$dir/$f" "$dir/$f differs from release $version: shared plugins are never edited in a shop."
+                changed=$((changed + 1))
+              fi
+            done < <(LC_ALL=C comm -12 "$tmp/release.txt" "$tmp/shop.txt")
+
+            if [ $((added + missing + changed)) -eq 0 ]; then
+              echo "$dir: same as release $version"
+              report "$dir" "$version" 'same as the release'
+            else
+              report "$dir" "$version" "$changed changed, $added added, $missing missing"
+            fi
+          }
+
+          for base in $FOLDERS; do
+            [ -d "$base" ] || continue
+            for dir in "$base"/trafficflow-*/; do
+              [ -d "$dir" ] || continue
+              dir=${dir%/}
+              if [[ " $EXCLUDE " == *" $(basename "$dir") "* ]]; then
+                echo "$dir: skipped (exclude)"
+                continue
+              fi
+              checked=$((checked + 1))
+              check_folder "$dir"
+            done
+          done
+
+          if [ "$checked" -eq 0 ]; then
+            echo "::error::No trafficflow-* folder found in: $FOLDERS"
+            exit 1
+          fi
+
+          if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+            {
+              echo '### Shared plugins'
+              echo
+              echo '| Folder | Version | Result |'
+              echo '| --- | --- | --- |'
+              printf '%s' "$rows"
+            } >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+          exit "$failed"
