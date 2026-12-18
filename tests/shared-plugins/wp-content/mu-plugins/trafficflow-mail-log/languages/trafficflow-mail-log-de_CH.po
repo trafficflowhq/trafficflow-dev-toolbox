@@ -1,0 +1,45 @@
+msgid ""
+msgstr ""
+"Project-Id-Version: TrafficFlow Mail Log 1.0.0\n"
+"Language: de_CH\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+"X-Domain: trafficflow-mail-log\n"
+
+msgid "Mail Log"
+msgstr "Mail-Log"
+
+msgid "Mail"
+msgstr "Mail"
+
+msgid "Search mails"
+msgstr "Mails durchsuchen"
+
+msgid "No mails logged."
+msgstr "Keine Mails protokolliert."
+
+msgid "Subject"
+msgstr "Betreff"
+
+msgid "Recipients"
+msgstr "Empfänger"
+
+msgid "Date"
+msgstr "Datum"
+
+msgid "Content"
+msgstr "Inhalt"
+
+msgid "To:"
+msgstr "An:"
+
+msgid "Headers:"
+msgstr "Header:"
+
+msgid "Attachments:"
+msgstr "Anhänge:"
+
+msgid "Mail preview"
+msgstr "Mail-Vorschau"

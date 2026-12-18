@@ -12,7 +12,7 @@ Licence: GPL-2.0-or-later. See [LICENSE](LICENSE).
 | PHPStan base (level 5, WordPress extension) | [phpstan/base.neon](phpstan/base.neon) | `includes:` in `phpstan.neon.dist` |
 | Pest, without WordPress | [src/bootstrap-unit.php](src/bootstrap-unit.php) | `require` in `tests/bootstrap.php`; the plugin stubs the WordPress functions it calls in `tests/wp-stubs.php` |
 | ESLint, Prettier, Stylelint (WordPress configs) | [eslint.config.mjs](eslint.config.mjs), [prettier.config.cjs](prettier.config.cjs), [stylelint.config.cjs](stylelint.config.cjs) | one-line config files that re-export these |
-| Workflows: lint, test, release | [.github/workflows/](.github/workflows/) | `uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/<name>.yml@2.1.0` |
+| Workflows: lint, test, release, shared plugins | [.github/workflows/](.github/workflows/) | `uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/<name>.yml@2.2.0` |
 
 Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin lists only the toolbox as its dev dependency.
 
@@ -28,7 +28,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
             { "type": "vcs", "url": "https://github.com/trafficflowhq/trafficflow-dev-toolbox" }
         ],
         "require-dev": {
-            "trafficflowhq/trafficflow-dev-toolbox": "2.1.0"
+            "trafficflowhq/trafficflow-dev-toolbox": "2.2.0"
         },
         "config": {
             "allow-plugins": {
@@ -52,7 +52,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
 2. Add it to `package.json`, if the plugin has JavaScript or CSS:
 
     ```bash
-    pnpm add -D github:trafficflowhq/trafficflow-dev-toolbox#2.1.0
+    pnpm add -D github:trafficflowhq/trafficflow-dev-toolbox#2.2.0
     ```
 
     Then add the scripts `lint:js` (`eslint .`), `lint:css` (`stylelint "assets/**/*.css"`) and `test:js` (`vitest run`), as in the fixture plugin.
@@ -78,7 +78,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
     jobs:
       checks:
         name: Code checks (PHPCS, PHPStan, ESLint)
-        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/lint.yml@2.1.0
+        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/lint.yml@2.2.0
     ```
 
     `test.yml` has the same header with `name: Test` and the job `unit` named `Unit tests (Pest)` that uses `test.yml`. `build.yml` has `name: Build` and the job `zip` named `Plugin zip (Dev Toolbox)` that uses `release.yml` with `dry-run: true`. It builds the zip on every PR, so a missing header line, a wrong `.distignore` or a failing asset or Composer build shows up before the release, and keeps no copy: artifacts of private repos count against the organization's storage quota.
@@ -93,7 +93,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
     jobs:
       release:
         name: GitHub release (Dev Toolbox)
-        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/release.yml@2.1.0
+        uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/release.yml@2.2.0
         permissions:
           contents: write
         with:
@@ -118,6 +118,46 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
     Jobs of the plugin's own that start wp-env use `'["self-hosted","linux","pve0"]'` and check PHP with `php -v` instead of `setup-php`.
 
     Public repos stay on `ubuntu-latest`: a pull request from a fork must never run on our own machine.
+
+## Check the shared plugins in a shop
+
+A shop never edits a shared plugin: it unpacks the release zip into its `trafficflow-<name>/` folder and commits it unchanged. The workflow `shared-plugins.yml` checks that. It finds every `trafficflow-*` folder in `wp-content/mu-plugins/` and `wp-content/plugins/`, reads the `Version:` line of the folder's main file, downloads the zip of that release and compares every file. A changed, added or missing file fails the check, with one annotation per file. The job summary lists each folder with its version.
+
+Add `.github/workflows/shared-plugins.yml` to the shop:
+
+```yaml
+name: Shared plugins
+on:
+  pull_request:
+    paths:
+      - 'wp-content/mu-plugins/trafficflow-*/**'
+      - 'wp-content/plugins/trafficflow-*/**'
+      - '.github/workflows/shared-plugins.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'wp-content/mu-plugins/trafficflow-*/**'
+      - 'wp-content/plugins/trafficflow-*/**'
+      - '.github/workflows/shared-plugins.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  check:
+    name: Shared plugins (Dev Toolbox)
+    uses: trafficflowhq/trafficflow-dev-toolbox/.github/workflows/shared-plugins.yml@2.2.0
+    with:
+      runs-on: '["self-hosted","linux","pve0-light"]'
+      app-id: ${{ vars.TRAFFICFLOW_RELEASES_APP_ID }}
+      exclude: trafficflow-onepagecheckout trafficflow-onepagecheckout-pro
+    secrets:
+      app-private-key: ${{ secrets.TRAFFICFLOW_RELEASES_PRIVATE_KEY }}
+```
+
+- Use the shop's default branch under `push`.
+- `exclude` lists `trafficflow-*` folders that are not releases of a plugin repo under `trafficflowhq`, such as OnePageCheckout. Leave it out when there are none.
+- Private plugins need the GitHub App `trafficflow-releases` (repository permission `Contents: Read-only` on the plugin repos). Set its ID as the repository variable `TRAFFICFLOW_RELEASES_APP_ID` and its private key as the repository secret `TRAFFICFLOW_RELEASES_PRIVATE_KEY` in each shop: on GitHub's Free plan, private repos cannot use organization secrets. A shop that uses only public plugins leaves out `app-id` and `secrets`.
+- The check needs `curl`, `jq` and `unzip` on the runner, as on `pve0-light` and `ubuntu-latest`.
 
 ## Write unit tests
 
@@ -151,6 +191,6 @@ pnpm test:js
 
 ## Change the toolbox
 
-Every change goes through a PR here; CI runs all three workflows on the fixture plugin and installs the toolbox from GitHub the way a plugin does. A release is a tag with the bare full version, without a `v`: `1.0.2` for a fix, `1.1.0` for a new rule or option, `2.0.0` when plugins must change their setup. Plugins always pin the full version, in `composer.json`, `package.json` and the workflow `uses:` lines, and move to a new release in their own PR.
+Every change goes through a PR here; CI runs the lint, test and release workflows on the fixture plugin and installs the toolbox from GitHub the way a plugin does. It runs the shared plugins workflow on [tests/shared-plugins/](tests/shared-plugins/), a site with the unpacked Mail Log 1.0.0 release, and [tests/shared-plugins-cases.sh](tests/shared-plugins-cases.sh) runs the same check on copies with a changed, added or missing file, an unknown version and a folder that is not a release. A release is a tag with the bare full version, without a `v`: `1.0.2` for a fix, `1.1.0` for a new rule or option, `2.0.0` when plugins must change their setup. Plugins always pin the full version, in `composer.json`, `package.json` and the workflow `uses:` lines, and move to a new release in their own PR.
 
 A new lint rule can make the checks of every plugin fail. Before such a release, run the new rule on each plugin and fix its findings there first.
