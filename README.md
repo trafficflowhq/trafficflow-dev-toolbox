@@ -107,7 +107,7 @@ Composer installs all PHP tools and pnpm installs all JavaScript tools: a plugin
 - The header has `License: GPL-2.0-or-later` and `Update URI: false`. The release workflow fails without the licence line.
 - The version in the header and the tag match: `Version: 1.3.0` is released with the tag `1.3.0`, never `v1.3.0`.
 - `.distignore` lists everything that does not belong in the zip: tests, configs, `vendor/` (unless the plugin needs runtime Composer packages), `node_modules/`.
-- A private plugin runs its jobs on the self-hosted runner, because GitHub bills the minutes of private repos. Lint, test and build go to the small `pve0-light` slots, which have PHP 8.3 and Composer but no sudo for `setup-php`:
+- A private plugin runs its jobs on the self-hosted runner, because GitHub bills the minutes of private repos. Lint, test, build and release go to the small `pve0-light` slots, which have PHP 8.3 and Composer but no sudo for `setup-php` and no `gh`; the release step uses `softprops/action-gh-release` instead:
 
     ```yaml
     with:
