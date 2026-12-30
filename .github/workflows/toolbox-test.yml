@@ -1,4 +1,7 @@
-name: CI
+name: Test
+
+# The toolbox's own check, on every PR and push to trunk. test.yml, release.yml and shared-plugins.yml next to it are
+# the templates that the plugins and sites call.
 
 on:
   pull_request:
@@ -6,43 +9,13 @@ on:
     branches: [trunk]
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: test-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
   contents: read
 
 jobs:
-  toolbox:
-    name: Toolbox checks (Composer, PHPCS, ESLint)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
-        with:
-          php-version: '8.3'
-          tools: composer
-          coverage: none
-      - run: composer validate --strict
-      - run: composer install --no-interaction --no-progress
-      - name: PHPCS on src
-        run: vendor/bin/phpcs
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - name: ESLint on the shared configs
-        run: pnpm exec eslint eslint.config.mjs prettier.config.cjs stylelint.config.cjs
-
-  lint:
-    name: Lint workflow (fixture plugin)
-    uses: ./.github/workflows/lint.yml
-    with:
-      working-directory: tests/fixture-plugin
-      frozen-lockfile: false
-
   test:
     name: Test workflow (fixture plugin)
     uses: ./.github/workflows/test.yml
