@@ -1,5 +1,7 @@
 # TrafficFlow Dev Toolbox
 
+[![CI](https://github.com/trafficflowhq/trafficflow-dev-toolbox/actions/workflows/ci.yml/badge.svg?branch=trunk)](https://github.com/trafficflowhq/trafficflow-dev-toolbox/actions/workflows/ci.yml?query=branch%3Atrunk)
+
 Shared lint rules, test setup and GitHub workflows for TrafficFlow WordPress plugins. Every plugin repo uses this toolbox, so all plugins are checked the same way and no repo keeps its own copy of the rules.
 
 Licence: GPL-2.0-or-later. See [LICENSE](LICENSE).
