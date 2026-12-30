@@ -1,6 +1,6 @@
 name: Lint
 
-# The toolbox's own check, on every PR and push to trunk. lint.yml next to it is the template that the plugins call.
+# The toolbox's own check, on every PR and push to trunk. lint.yml next to it is the shared workflow that the plugins call.
 
 on:
   pull_request:

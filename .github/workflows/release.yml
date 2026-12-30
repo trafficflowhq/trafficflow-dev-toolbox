@@ -1,4 +1,4 @@
-name: Release (template)
+name: Release (shared)
 
 on:
   workflow_call:

@@ -1,4 +1,4 @@
-name: Shared plugins (template)
+name: Shared plugins (shared)
 
 on:
   workflow_call:
