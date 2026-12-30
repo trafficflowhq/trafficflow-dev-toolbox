@@ -1,6 +1,7 @@
 # TrafficFlow Dev Toolbox
 
-[![CI](https://github.com/trafficflowhq/trafficflow-dev-toolbox/actions/workflows/ci.yml/badge.svg?branch=trunk)](https://github.com/trafficflowhq/trafficflow-dev-toolbox/actions/workflows/ci.yml?query=branch%3Atrunk)
+[![Test](https://github.com/trafficflowhq/trafficflow-dev-toolbox/actions/workflows/toolbox-test.yml/badge.svg?branch=trunk)](https://github.com/trafficflowhq/trafficflow-dev-toolbox/actions/workflows/toolbox-test.yml?query=branch%3Atrunk)
+[![Lint](https://github.com/trafficflowhq/trafficflow-dev-toolbox/actions/workflows/toolbox-lint.yml/badge.svg?branch=trunk)](https://github.com/trafficflowhq/trafficflow-dev-toolbox/actions/workflows/toolbox-lint.yml?query=branch%3Atrunk)
 
 Shared lint rules, test setup and GitHub workflows for TrafficFlow WordPress plugins. Every plugin repo uses this toolbox, so all plugins are checked the same way and no repo keeps its own copy of the rules.
 

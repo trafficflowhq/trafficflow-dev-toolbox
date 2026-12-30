@@ -1,4 +1,4 @@
-name: Lint
+name: Lint (shared)
 
 on:
   workflow_call:
